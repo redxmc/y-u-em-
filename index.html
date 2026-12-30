@@ -7,12 +7,10 @@
 <style>
   html,body{margin:0;height:100%;background:#14060d;overflow:hidden}
   canvas{display:block;width:100%;height:100%}
-  #m{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:10px 20px;border:1px solid #ff4d6d;border-radius:99px;background:#14060d;color:#ffd6de;font:15px system-ui,sans-serif;cursor:pointer}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Trái tim rỗng, bên trong hiện dần lời yêu bằng nhiều thứ tiếng"></canvas>
-<button id="m">♪ Bật nhạc</button>
 <script>
 const WORDS = [
  "I love you",
@@ -236,41 +234,15 @@ addEventListener("resize", ()=>build());
 build();
 requestAnimationFrame(frame);
 
-// Nhạc hộp tự tạo bằng Web Audio, không cần file mp3
-const btn = document.getElementById("m");
-const CHORDS = [[60,64,67,72],[57,60,64,69],[53,57,60,65],[55,59,62,67]];
-const PATTERN = [0,1,2,3,2,1,2,1];
-let ac, timer, step = 0;
-function note(m, len, vol){
-  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
-  o.type = "sine"; o.frequency.value = 440 * 2 ** ((m-69)/12);
-  g.gain.setValueAtTime(0, t);
-  g.gain.linearRampToValueAtTime(vol, t+.02);
-  g.gain.exponentialRampToValueAtTime(.001, t+len);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t+len);
-}
-function tick(){
-  const ch = CHORDS[(step/8|0) % CHORDS.length], i = step % 8;
-  note(ch[PATTERN[i]] + 12, 1.4, .12);
-  if(i === 0) note(ch[0] - 12, 2.6, .14);
-  step++;
-}
-// Nếu có file nhac.mp3 nằm cạnh trang này thì phát bài đó, không có thì phát nhạc hộp
-const song = new Audio("ssstik.io_1798594737291.mp3");
+// Tự phát nhạc; nếu trình duyệt chặn thì phát ngay ở lần chạm / bấm phím đầu tiên
+const song = new Audio("nhac.mp3");
 song.loop = true;
-let hasSong = true;
-song.onerror = () => { hasSong = false; };
-btn.onclick = () => {
-  if(hasSong){
-    if(song.paused){
-      song.play().then(() => btn.textContent = "♪ Tắt nhạc").catch(() => { hasSong = false; btn.click(); });
-    } else { song.pause(); btn.textContent = "♪ Bật nhạc"; }
-    return;
-  }
-  if(timer){ clearInterval(timer); timer = null; ac.suspend(); btn.textContent = "♪ Bật nhạc"; return; }
-  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-  ac.resume(); tick(); timer = setInterval(tick, 330); btn.textContent = "♪ Tắt nhạc";
-};
+const events = ["pointerdown","pointerup","touchend","keydown"];
+function play(){
+  song.play().then(() => events.forEach(e => removeEventListener(e, play))).catch(() => {});
+}
+events.forEach(e => addEventListener(e, play));
+play();
 </script>
 </body>
 </html>
